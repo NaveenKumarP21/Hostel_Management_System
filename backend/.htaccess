@@ -1,0 +1,3 @@
+# CORS is handled entirely in backend/config/cors.php (per-origin, with
+# credentials support). No Access-Control-* headers are set here to avoid
+# duplicate/conflicting CORS headers.

@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+frontend/dist/
+
+# Environment / secrets - NEVER commit real credentials
+.env
+.env.local
+backend/config/db.local.php
+
+# User-uploaded content
+backend/uploads/*
+!backend/uploads/.gitkeep
+!backend/uploads/.htaccess
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*

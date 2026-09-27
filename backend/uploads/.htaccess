@@ -1,0 +1,11 @@
+# Defense in depth: uploads should only ever be image files, but in case
+# anything unexpected ends up here, never let the server execute it as PHP.
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<FilesMatch "\.(?:php|phtml|php\d?|phar)$">
+    Require all denied
+</FilesMatch>

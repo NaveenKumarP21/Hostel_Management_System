@@ -24,7 +24,10 @@ const initial = {
 function Field({ k, label, type = 'text', f, upd }) {
   return (
     <div>
-      <label className="label">{label} <span className="text-red-500">*</span></label>
+      <label className="label">
+        {label} <span className="text-red-500">*</span>
+      </label>
+
       <input
         className="input"
         type={type}
@@ -68,52 +71,72 @@ export default function StudentSignup() {
 
     for (const key of requiredFields) {
       if (!String(f[key] || '').trim()) {
-        return toast.error('Please fill all required fields');
+        toast.error('Please fill all required fields');
+        return;
       }
     }
 
     if (!photo) {
-      return toast.error('Profile photo is required');
+      toast.error('Profile photo is required');
+      return;
     }
 
     if (f.password !== f.confirm) {
-      return toast.error('Passwords do not match');
+      toast.error('Passwords do not match');
+      return;
     }
 
     if (f.password.length < 6) {
-      return toast.error('Password must be at least 6 characters');
+      toast.error('Password must be at least 6 characters');
+      return;
     }
 
-    let profile_photo = '';
-
     try {
+      // Upload profile photo using the public signup upload endpoint
       const fd = new FormData();
       fd.append('file', photo);
 
-      const r = await api.post('/upload.php', fd, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      const uploadResponse = await api.post(
+        '/signup_upload.php',
+        fd
+      );
 
-      if (r.data.success) {
-        profile_photo = r.data.path;
-      } else {
-        return toast.error(r.data.message || 'Photo upload failed');
+      if (!uploadResponse.data.success) {
+        toast.error(
+          uploadResponse.data.message || 'Photo upload failed'
+        );
+        return;
       }
 
-      const { data } = await api.post('/signup.php', {
-        ...f,
-        profile_photo
-      });
+      const profile_photo = uploadResponse.data.path;
 
-      if (data.success) {
-        toast.success('Account created');
+      // Create student account
+      const signupResponse = await api.post(
+        '/signup.php',
+        {
+          ...f,
+          profile_photo
+        }
+      );
+
+      if (signupResponse.data.success) {
+        toast.success('Account created successfully');
         nav('/login');
       } else {
-        toast.error(data.message || 'Signup failed');
+        toast.error(
+          signupResponse.data.message || 'Signup failed'
+        );
       }
     } catch (err) {
-      console.error(err);
-      toast.error('Something went wrong');
+      console.error('Signup error:', err);
+
+      if (err.response?.data?.message) {
+        toast.error(err.response.data.message);
+      } else if (err.message) {
+        toast.error(err.message);
+      } else {
+        toast.error('Something went wrong');
+      }
     }
   };
 
@@ -128,11 +151,18 @@ export default function StudentSignup() {
         </h2>
 
         <p className="text-sm text-slate-500 mb-4">
-          All fields marked with <span className="text-red-500">*</span> are mandatory.
+          All fields marked with{' '}
+          <span className="text-red-500">*</span> are mandatory.
         </p>
 
         <div className="grid md:grid-cols-2 gap-3">
-          <Field k="full_name" label="Full Name" f={f} upd={upd} />
+
+          <Field
+            k="full_name"
+            label="Full Name"
+            f={f}
+            upd={upd}
+          />
 
           <Field
             k="email"
@@ -150,15 +180,18 @@ export default function StudentSignup() {
           />
 
           <div>
-            <label className="label">Gender <span className="text-red-500">*</span></label>
+            <label className="label">
+              Gender <span className="text-red-500">*</span>
+            </label>
+
             <select
               className="input"
               value={f.gender}
               onChange={(e) => upd('gender', e.target.value)}
               required
             >
-              <option>Male</option>
-              <option>Female</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
             </select>
           </div>
 
@@ -170,7 +203,10 @@ export default function StudentSignup() {
           />
 
           <div>
-            <label className="label">Department <span className="text-red-500">*</span></label>
+            <label className="label">
+              Department <span className="text-red-500">*</span>
+            </label>
+
             <select
               className="input"
               value={f.department}
@@ -178,14 +214,20 @@ export default function StudentSignup() {
               required
             >
               <option value="">Select Department</option>
+
               {departments.map((d) => (
-                <option key={d} value={d}>{d}</option>
+                <option key={d} value={d}>
+                  {d}
+                </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label className="label">Semester <span className="text-red-500">*</span></label>
+            <label className="label">
+              Semester <span className="text-red-500">*</span>
+            </label>
+
             <select
               className="input"
               value={f.year_sem}
@@ -193,8 +235,11 @@ export default function StudentSignup() {
               required
             >
               <option value="">Select Semester</option>
+
               {semesters.map((s) => (
-                <option key={s} value={s}>{s}</option>
+                <option key={s} value={s}>
+                  {s}
+                </option>
               ))}
             </select>
           </div>
@@ -214,7 +259,10 @@ export default function StudentSignup() {
           />
 
           <div className="md:col-span-2">
-            <label className="label">Address <span className="text-red-500">*</span></label>
+            <label className="label">
+              Address <span className="text-red-500">*</span>
+            </label>
+
             <textarea
               className="input"
               value={f.address}
@@ -224,12 +272,17 @@ export default function StudentSignup() {
           </div>
 
           <div>
-            <label className="label">Profile Photo <span className="text-red-500">*</span></label>
+            <label className="label">
+              Profile Photo <span className="text-red-500">*</span>
+            </label>
+
             <input
               className="input"
               type="file"
               accept="image/*"
-              onChange={(e) => setPhoto(e.target.files?.[0] || null)}
+              onChange={(e) => {
+                setPhoto(e.target.files?.[0] || null);
+              }}
               required
             />
           </div>
@@ -249,15 +302,22 @@ export default function StudentSignup() {
             f={f}
             upd={upd}
           />
+
         </div>
 
-        <button className="btn-primary w-full mt-4">
+        <button
+          type="submit"
+          className="btn-primary w-full mt-4"
+        >
           Create Account
         </button>
 
         <p className="text-sm mt-3 text-slate-500">
           Have an account?{' '}
-          <Link className="text-brand-600" to="/login">
+          <Link
+            className="text-brand-600"
+            to="/login"
+          >
             Login
           </Link>
         </p>
